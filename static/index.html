@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>考研备考助手 · 408 + 数学一/二</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">📘 <b>考研备考助手</b><span class="brand-sub">408 + 数学一/二 · 2026 大纲版</span></div>
+  <div class="top-right">
+    <div class="countdown" id="countdown" title="到「统计·设置」页可修改考试日期">距初试 <b id="cd-days">—</b> 天</div>
+    <div class="seg exam-seg" id="exam-seg" title="切换当前查看的考试科目">
+      <button data-exam="408">计算机 408</button><button data-exam="math1">数学（一）</button><button data-exam="math2">数学（二）</button>
+    </div>
+    <div class="seg" id="round-seg" title="切换复习轮次，各轮进度独立记录">
+      <button data-round="1">一轮</button><button data-round="2">二轮</button><button data-round="3">三轮</button>
+    </div>
+  </div>
+</header>
+
+<div class="overall-line">
+  <div class="bar overall-bar"><div class="fill" id="overall-fill"></div></div>
+  <span class="overall-text" id="overall-text"></span>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button class="tab" data-view="progress">📋 进度</button>
+  <button class="tab" data-view="practice">✏️ 刷题</button>
+  <button class="tab" data-view="exam">🏆 真题</button>
+  <button class="tab" data-view="bank">🗂 题库</button>
+  <button class="tab" data-view="import">📥 导入</button>
+  <button class="tab" data-view="stats">📊 统计·设置</button>
+</nav>
+
+<main>
+  <!-- ================= 进度 ================= -->
+  <section id="view-progress" class="view">
+    <div class="toolbar">
+      <input type="search" id="topic-search" class="input" placeholder="搜索考点，如：快速排序 / TLB / 三次握手">
+      <div class="seg" id="topic-filter">
+        <button data-f="all" class="on">全部</button>
+        <button data-f="todo">未完成</button>
+        <button data-f="weak">⚠ 薄弱</button>
+        <button data-f="hot">★ 高频</button>
+      </div>
+      <button class="btn ghost" id="btn-expand">全部展开</button>
+      <button class="btn ghost" id="btn-collapse">全部收起</button>
+    </div>
+    <div class="coverage-note" id="coverage-note"></div>
+    <div id="subjects"></div>
+  </section>
+
+  <!-- ================= 刷题 ================= -->
+  <section id="view-practice" class="view">
+    <div id="practice-setup" class="card"></div>
+    <div id="practice-session" class="hidden"></div>
+  </section>
+
+  <!-- ================= 真题 ================= -->
+  <section id="view-exam" class="view">
+    <div id="exam-years">
+      <div class="card">
+        <h3 class="card-title">🏆 历年真题逐题登分 <span class="hint" id="exam-years-hint"></span></h3>
+        <p class="hint">真题原文受版权保护，软件内置的是每年<b>套卷结构</b>（题号/题型/分值）。拿你手头的真题 PDF 做题，在这里逐题记录对错、解答题填实际得分，自动汇总总分并画出得分曲线；做错的题会自动进入错题本。进入某一年后可用「PDF 对位录入」把你 PDF 里的题面截图挂到对应题号，随时回看整卷。</p>
+      </div>
+      <div class="card">
+        <h3 class="card-title">历年自评得分曲线</h3>
+        <div class="chart-scroll" id="exam-chart"></div>
+      </div>
+      <div class="year-grid" id="year-grid"></div>
+    </div>
+    <div id="exam-detail" class="hidden">
+      <div class="exam-head">
+        <button class="btn small" id="btn-exam-back">← 返回年份列表</button>
+        <h3 id="exam-title" style="margin:0"></h3>
+        <button class="btn primary small" id="btn-exam-pdf">📥 PDF 对位录入本卷题目</button>
+        <span class="spacer"></span>
+        <span class="big-score" id="exam-score"></span>
+      </div>
+      <div class="card" id="exam-sheet"></div>
+    </div>
+  </section>
+
+  <!-- ================= 题库 ================= -->
+  <section id="view-bank" class="view">
+    <div class="toolbar" id="bank-toolbar"></div>
+    <div id="bank-list"></div>
+  </section>
+
+  <!-- ================= 导入 ================= -->
+  <section id="view-import" class="view">
+    <div class="card pack-card">
+      <h3 class="card-title">📦 题库数据包导入 <span class="hint">合作题库方提供的 JSON 数据包，一键批量入库</span></h3>
+      <div class="row">
+        <label>导入到</label>
+        <select id="pack-exam" class="input" title="决定按哪门考试的大纲归类；不考的内容会自动跳过"></select>
+        <label class="btn primary file-btn">选择数据包文件…<input type="file" id="pack-file" accept=".json" hidden></label>
+      </div>
+      <p class="hint">支持题库方导出的 JSON（含题干 / 选项 / 答案 / 解析 / 分类）。同一数据包可反复导入，已入库的题会自动跳过，方便日后增量更新。</p>
+      <div id="pack-preview" class="hidden"></div>
+      <p class="hint pack-note">数据包里的 LaTeX 公式会用内置 KaTeX 渲染；真题按「年份 + 题号」自动挂到「🏆 真题」页对应题号上（按上面选的考试）。题目版权归数据包提供方，导入后每题都会标注来源。数据包格式见 <code>docs/题库数据包格式.md</code>。</p>
+    </div>
+    <div class="card">
+      <h3 class="card-title">第 1 步 · 提供题目内容</h3>
+      <div class="import-methods">
+        <div class="method">
+          <h4>📄 上传 PDF（文字版 / 扫描版）</h4>
+          <p class="hint">文字版直接提取；扫描版将使用本地 OCR 识别（首次较慢）。识别结果在第 2 步可逐题校对。</p>
+          <input type="file" id="pdf-file" accept=".pdf" class="file-input">
+          <div id="pdf-info" class="hidden">
+            <div class="pdf-meta" id="pdf-meta"></div>
+            <div class="row">
+              <label>页码范围</label>
+              <input type="number" id="pg-from" class="input num" min="1" value="1"> —
+              <input type="number" id="pg-to" class="input num" min="1" value="1">
+              <button class="btn primary" id="btn-extract">开始提取</button>
+              <button class="btn" id="btn-crop-mode">🖼 框选截图录题</button>
+            </div>
+            <div class="progress-line hidden" id="extract-progress">
+              <div class="bar"><div class="fill" id="extract-fill"></div></div>
+              <span id="extract-text"></span>
+            </div>
+          </div>
+        </div>
+        <div class="method">
+          <h4>📋 粘贴文本</h4>
+          <p class="hint">把题目文字（可含「1.」「A.」「参考答案」等）直接粘进下方文本框。</p>
+        </div>
+      </div>
+      <textarea id="import-text" class="textarea" rows="8" placeholder="提取或粘贴的题目文本会出现在这里，可手动修改后再切题……"></textarea>
+      <div class="row">
+        <button class="btn primary" id="btn-split">✂️ 自动切题</button>
+        <span class="hint">识别题号（1. 2. …）、选项（A. B. C. D.）与文末答案表（如 1-5 BACDA）</span>
+      </div>
+    </div>
+    <!-- 框选截图录题（数学公式/扫描版推荐） -->
+    <div class="card hidden" id="crop-card">
+      <h3 class="card-title">🖼 框选截图录题 <span class="hint">在页面上拖动鼠标框选一道题——公式题、扫描版最稳妥，OCR 识别不准时直接存图</span></h3>
+      <div class="crop-layout">
+        <div class="crop-left">
+          <div class="row" style="margin-top:0">
+            <button class="btn small" id="crop-prev">上一页</button>
+            <input type="number" id="crop-page" class="input num" min="1" value="1">
+            <span class="hint" id="crop-total">/ 0</span>
+            <button class="btn small" id="crop-next">下一页</button>
+          </div>
+          <div id="crop-stage">
+            <img id="crop-img" alt="PDF 页面" draggable="false">
+            <div id="crop-selbox"></div>
+          </div>
+        </div>
+        <div class="crop-right">
+          <div class="crop-examlink">
+            <span style="font-size:13px;font-weight:600">真题对位：</span>
+            <select id="crop-exam-year" class="input"><option value="">不关联真题</option></select>
+            <select id="crop-exam-q" class="input hidden"></select>
+            <label class="hint"><input type="checkbox" id="crop-auto-next" checked> 存后自动跳到下一题</label>
+          </div>
+          <img id="crop-preview" class="hidden" alt="框选预览">
+          <div class="row">
+            <label>科目/章节</label>
+            <select id="crop-subj" class="input"></select>
+            <select id="crop-ch" class="input"></select>
+          </div>
+          <div class="row">
+            <button class="btn primary" id="btn-crop-save" disabled>存为截图题</button>
+            <button class="btn" id="btn-crop-ocr" disabled>OCR 识别文字</button>
+            <span class="hint" id="crop-ocr-status"></span>
+          </div>
+          <textarea id="crop-ocr-text" class="textarea hidden" rows="5" placeholder="OCR 识别结果（可修改后入库）"></textarea>
+          <div class="row hidden" id="crop-ocr-save-row">
+            <button class="btn primary" id="btn-crop-save-text">把识别文字存为一道题</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="review-card">
+      <h3 class="card-title">第 2 步 · 校对并入库 <span class="hint" id="review-count"></span></h3>
+      <div class="row bulk-row">
+        <label>批量指定：科目</label><select id="bulk-subj" class="input"></select>
+        <label>章节</label><select id="bulk-ch" class="input"></select>
+        <button class="btn" id="btn-bulk-apply">应用到全部</button>
+        <span class="spacer"></span>
+        <button class="btn primary" id="btn-save-questions">✅ 全部入库</button>
+      </div>
+      <div id="review-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= 统计·设置 ================= -->
+  <section id="view-stats" class="view">
+    <div id="stats-area"></div>
+    <div class="card">
+      <h3 class="card-title">⚙️ 设置</h3>
+      <div class="row">
+        <label>初试日期</label>
+        <input type="date" id="exam-date" class="input">
+        <button class="btn" id="btn-save-date">保存</button>
+        <span class="hint">2027 考研初试预计 2026-12-19 起（以官方通知为准）</span>
+      </div>
+      <div class="row">
+        <label>数据备份</label>
+        <a class="btn" href="/api/export">⬇️ 导出备份包</a>
+        <label class="btn file-btn">⬆️ 恢复备份<input type="file" id="restore-file" accept=".zip" hidden></label>
+        <span class="hint">备份包含全部进度、题库、做题记录、真题登分与附图</span>
+      </div>
+      <div class="row">
+        <label>旧版迁移</label>
+        <label class="btn file-btn">📦 导入旧版数学二备份<input type="file" id="mathbak-file" accept=".json" hidden></label>
+        <span class="hint">在旧版《考研数学二进度管理.html》的「备份」页点「导出全部数据」得到 JSON 文件，从这里导入即可迁移知识点进度、题库（含图片题）、错题与真题登分记录（追加合并，不覆盖现有数据）</span>
+      </div>
+      <div class="about">
+        <p><b>关于内置题库：</b>历年真题原文受版权保护，软件内置的 148 道题（408 四科 56 道 + 数学一 63 道 + 数学二 29 道）为按历年高频考点与命题风格原创编写的练习题。你手头的真题 PDF 可通过「导入」页进入题库使用。</p>
+        <p><b>数据存放：</b>软件目录下 data/ 文件夹，纯本地保存，不联网上传。换电脑时拷贝整个软件文件夹即可。</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="modal-wrap" class="hidden"><div class="modal" id="modal-box"></div></div>
+<div id="toast" class="hidden"></div>
+
+<script src="/static/vendor/katex/katex.min.js"></script>
+<script src="/static/mathmd.js"></script>
+<script src="/static/data_syllabus.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

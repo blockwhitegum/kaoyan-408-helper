@@ -1,0 +1,7 @@
+flask>=2.2
+pypdfium2>=4.0
+pillow>=9.0
+# OCR（扫描版 PDF 识别，强烈建议安装；纯 pip 安装、本地离线运行、中文效果好）
+rapidocr-onnxruntime>=1.3
+# 可选：PDF 引擎增强（若安装失败可删掉这一行，软件会自动改用 pypdfium2）
+# PyMuPDF>=1.23
